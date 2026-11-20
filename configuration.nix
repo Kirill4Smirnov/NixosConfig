@@ -75,6 +75,11 @@ in {
     options = "--delete-older-than 40d";
   };
 
+  # Nix 2.35 needs an exclusive store lock for its database migration.
+  # Long-lived nixd connections keep the old daemon's shared lock held,
+  # hanging bootloader generation and the activation diff after services stop.
+  nix.package = pkgs.nixVersions.nix_2_34;
+
   nix.settings = {
     accept-flake-config = true;
     download-attempts = binaryCaches.download-attempts;
@@ -156,6 +161,7 @@ in {
         opencode
         code-cursor
         chromium
+        arduino-ide
       ];
 
       cliNice = [
