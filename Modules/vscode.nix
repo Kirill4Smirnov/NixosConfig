@@ -21,6 +21,11 @@
   '';
 
   codexForVscode = pkgs.writeShellScriptBin "codex" ''
+    export HTTP_PROXY=http://127.0.0.1:7890
+    export HTTPS_PROXY="$HTTP_PROXY" ALL_PROXY="$HTTP_PROXY"
+    export NO_PROXY=localhost,127.0.0.1,::1
+    export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" all_proxy="$ALL_PROXY" no_proxy="$NO_PROXY"
+    export WS_PROXY="$HTTP_PROXY" WSS_PROXY="$HTTP_PROXY"
     exec ${lib.getExe pkgs.codex} \
       -c 'model_catalog_json="${codexModelCatalog}"' \
       "$@"
@@ -33,6 +38,15 @@ in {
   nixpkgs.overlays = [inputs.nix-vscode-extensions.overlays.default];
 
   hm = {
+    # Retire the temporary VS Code link on the first activation with the new wrapper.
+    home.activation.restoreCodexSettingsLink = inputs.home-manager.lib.hm.dag.entryBefore ["checkLinkTargets"] ''
+      settings="$HOME/.config/Code/User/settings.json"
+      staging="$HOME/.local/state/codex-vscode-proxy"
+      if [ "$(readlink "$settings")" = "$staging/settings.json" ] && [ -L "$staging/original-settings" ]; then
+        run ln -sfn "$(readlink "$staging/original-settings")" "$settings"
+      fi
+    '';
+
     home.packages = [
       pkgs.poetry
     ];
